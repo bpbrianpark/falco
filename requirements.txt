@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+ultralytics
+opencv-python
+anthropic
+openai
+
+python-multipart
+jinja2
+aiofiles
+sqlalchemy
+websockets
+httpx
+numpy
+python-dotenv

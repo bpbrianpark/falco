@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — AVCRS{% endblock %}
+
+{% block extra_styles %}
+/* ── Stats bar ─────────────────────────────────── */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+
+.stat-card .label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.stat-card .value {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-card.pending   .value { color: var(--amber); }
+.stat-card.confirmed .value { color: var(--green); }
+.stat-card.dismissed .value { color: var(--muted); }
+
+/* ── Section header ────────────────────────────── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ── Flag cards ────────────────────────────────── */
+.flags-list { display: flex; flex-direction: column; gap: 16px; }
+
+.flag-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.flag-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.flag-card.new-flag {
+  animation: slideIn .4s ease-out;
+  border-color: var(--amber);
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* card header */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+
+.vehicle-id {
+  font-weight: 700;
+  font-size: 15px;
+  font-family: monospace;
+  letter-spacing: .5px;
+}
+
+.card-header .spacer { flex: 1; }
+
+.card-header .timestamp {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* card body */
+.card-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+@media (max-width: 720px) {
+  .card-body { grid-template-columns: 1fr; }
+  .stats-bar { grid-template-columns: 1fr 1fr; }
+}
+
+.image-pane {
+  border-right: 1px solid var(--border);
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  max-height: 340px;
+  overflow: hidden;
+}
+
+.image-pane img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.no-image {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 40px;
+  text-align: center;
+}
+
+.assessment-pane {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.assess-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.assess-row .lbl {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: var(--muted);
+}
+
+.assess-row .val {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Condition score bar */
+.score-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.score-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width .5s ease;
+}
+
+.score-number {
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 36px;
+  text-align: right;
+}
+
+/* Damage class chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Admin note display */
+.admin-note-display {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface2);
+  border-radius: 6px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent);
+}
+
+/* card actions */
+.card-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--surface2);
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.action-btn:hover { background: var(--surface); }
+
+.action-btn.confirm { border-color: var(--green);  color: var(--green); }
+.action-btn.confirm:hover { background: rgba(34,197,94,.1); }
+
+.action-btn.dismiss { border-color: var(--muted); color: var(--muted); }
+.action-btn.dismiss:hover { background: rgba(139,148,168,.08); }
+
+.action-btn.rescan  { border-color: var(--blue);  color: var(--blue); }
+.action-btn.rescan:hover  { background: rgba(59,130,246,.1); }
+
+.action-btn.note    { border-color: var(--accent); color: var(--accent); }
+.action-btn.note:hover    { background: rgba(99,102,241,.1); }
+
+.action-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* resolved overlay */
+.flag-card.resolved .card-actions { opacity: .45; pointer-events: none; }
+
+/* empty state */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--muted);
+}
+
+.empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+.empty-state p { font-size: 15px; }
+
+/* toast notification */
+.toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 999;
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  padding: 12px 16px;
+  max-width: 320px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  animation: fadeUp .3s ease-out;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.toast .toast-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.toast .toast-body  { font-size: 12px; color: var(--muted); }
+{% endblock %}
+
+{% block content %}
+
+<!-- Stats bar -->
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-card">
+    <div class="label">Total Flags</div>
+    <div class="value" id="stat-total">{{ stats.total }}</div>
+  </div>
+  <div class="stat-card pending">
+    <div class="label">Pending Review</div>
+    <div class="value" id="stat-pending">{{ stats.pending }}</div>
+  </div>
+  <div class="stat-card confirmed">
+    <div class="label">Confirmed</div>
+    <div class="value" id="stat-confirmed">{{ stats.confirmed }}</div>
+  </div>
+  <div class="stat-card dismissed">
+    <div class="label">Dismissed</div>
+    <div class="value" id="stat-dismissed">{{ stats.dismissed }}</div>
+  </div>
+</div>
+
+<!-- Flags list -->
+<div class="section-header">
+  <h2>Active Flags</h2>
+</div>
+
+<div class="flags-list" id="flags-list">
+  {% if flags %}
+    {% for flag in flags %}
+    {% set resolved = flag.status in ['confirmed', 'dismissed', 'rescanned'] %}
+    {% set score_pct = (flag.condition_score * 10) if flag.condition_score else 0 %}
+    {% if flag.condition_score and flag.condition_score > 7 %}{% set score_color = '#22c55e' %}
+    {% elif flag.condition_score and flag.condition_score > 4 %}{% set score_color = '#f59e0b' %}
+    {% else %}{% set score_color = '#ef4444' %}{% endif %}
+    <div class="flag-card {{ 'resolved' if resolved else '' }}" id="flag-{{ flag.flag_id }}">
+      <div class="card-header">
+        <span class="vehicle-id">{{ flag.vehicle_id }}</span>
+        <span class="badge badge-{{ flag.status }}">{{ flag.status.upper() }}</span>
+        <div class="spacer"></div>
+        <span class="timestamp">{{ flag.created_at.strftime('%Y-%m-%d %H:%M') if flag.created_at else '' }}</span>
+      </div>
+      <div class="card-body">
+        <div class="image-pane">
+          {% if flag.annotated_image_url %}
+          <img src="{{ flag.annotated_image_url }}" alt="Annotated frame" loading="lazy" />
+          {% else %}
+          <div class="no-image">No annotated image yet</div>
+          {% endif %}
+        </div>
+        <div class="assessment-pane">
+          <div class="assess-row">
+            <div class="lbl">Condition Score</div>
+            <div class="score-bar-wrap">
+              <div class="score-bar">
+                <div class="score-fill" style="width:{{ score_pct }}%;background:{{ score_color }}"></div>
+              </div>
+              <div class="score-number" style="color:{{ score_color }}">
+                {{ flag.condition_score if flag.condition_score is not none else '?' }}/10
+              </div>
+            </div>
+          </div>
+          <div class="assess-row">
+            <div class="lbl">Damage Summary</div>
+            <div class="val">{{ flag.damage_summary or '—' }}</div>
+          </div>
+          <div class="assess-row">
+            <div class="lbl">Detected Classes</div>
+            <div class="chips">
+              {% if flag.damage_classes %}
+                {% for cls in flag.damage_classes %}
+                <span class="chip">{{ cls }}</span>
+                {% endfor %}
+              {% else %}
+              <span style="color:var(--muted);font-size:12px">None detected</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="assess-row">
+            <div class="lbl">Est. Repair Cost</div>
+            <div class="val">{{ flag.estimated_repair_cost or 'N/A' }}</div>
+          </div>
+          <div class="assess-row">
+            <div class="lbl">AI Confidence</div>
+            <div class="val">{{ (flag.confidence * 100) | int if flag.confidence is not none else '?' }}%</div>
+          </div>
+          {% if flag.flag_reason %}
+          <div class="assess-row">
+            <div class="lbl">Flag Reason</div>
+            <div class="val" style="color:var(--amber)">{{ flag.flag_reason }}</div>
+          </div>
+          {% endif %}
+          {% if flag.admin_note %}
+          <div class="assess-row">
+            <div class="lbl">Admin Note</div>
+            <div class="admin-note-display">{{ flag.admin_note }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="action-btn confirm" onclick="takeAction('{{ flag.flag_id }}', 'confirm')"
+                {{ 'disabled' if resolved else '' }}>✓ Confirm Damage</button>
+        <button class="action-btn dismiss" onclick="takeAction('{{ flag.flag_id }}', 'dismiss')"
+                {{ 'disabled' if resolved else '' }}>✗ Dismiss</button>
+        <button class="action-btn rescan"  onclick="takeAction('{{ flag.flag_id }}', 'rescan')"
+                {{ 'disabled' if resolved else '' }}>↺ Re-scan</button>
+        <button class="action-btn note"    onclick="takeAction('{{ flag.flag_id }}', 'note')">✏ Add Note</button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="empty-state" id="empty-state">
+    <div class="icon">✅</div>
+    <p>No flags yet — all clear. Start an inspection to see results here.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function scoreColor(score) {
+  if (!score) return '#6b7280';
+  if (score > 7) return '#22c55e';
+  if (score > 4) return '#f59e0b';
+  return '#ef4444';
+}
+
+function pct(score) {
+  return score ? score * 10 : 0;
+}
+
+function fmt(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleString();
+}
+
+function statusBadge(status) {
+  return `<span class="badge badge-${status}">${status}</span>`;
+}
+
+function damageChips(classes) {
+  if (!classes || !classes.length) return '<span style="color:var(--muted);font-size:12px">None detected</span>';
+  return classes.map(c => `<span class="chip">${c}</span>`).join('');
+}
+
+// ── Card rendering ─────────────────────────────────────────────────────────
+
+function buildCard(f, isNew = false) {
+  const resolved = ['confirmed', 'dismissed', 'rescanned'].includes(f.status);
+  const confPct  = f.confidence != null ? Math.round(f.confidence * 100) : '?';
+  const imgHtml  = f.annotated_image_url
+    ? `<img src="${f.annotated_image_url}" alt="Annotated frame" loading="lazy" />`
+    : `<div class="no-image">No annotated image yet</div>`;
+  const noteHtml = f.admin_note
+    ? `<div class="assess-row"><div class="lbl">Admin Note</div><div class="admin-note-display">${f.admin_note}</div></div>`
+    : '';
+
+  return `
+  <div class="flag-card ${isNew ? 'new-flag' : ''} ${resolved ? 'resolved' : ''}"
+       id="flag-${f.flag_id}">
+    <div class="card-header">
+      <span class="vehicle-id">${f.vehicle_id}</span>
+      ${statusBadge(f.status)}
+      <div class="spacer"></div>
+      <span class="timestamp">${f.created_at ? fmt(f.created_at) : 'just now'}</span>
+    </div>
+    <div class="card-body">
+      <div class="image-pane">${imgHtml}</div>
+      <div class="assessment-pane">
+        <div class="assess-row">
+          <div class="lbl">Condition Score</div>
+          <div class="score-bar-wrap">
+            <div class="score-bar">
+              <div class="score-fill"
+                   style="width:${pct(f.condition_score)}%;background:${scoreColor(f.condition_score)}">
+              </div>
+            </div>
+            <div class="score-number" style="color:${scoreColor(f.condition_score)}">
+              ${f.condition_score != null ? f.condition_score : '?'}/10
+            </div>
+          </div>
+        </div>
+        <div class="assess-row">
+          <div class="lbl">Damage Summary</div>
+          <div class="val">${f.damage_summary || '—'}</div>
+        </div>
+        <div class="assess-row">
+          <div class="lbl">Detected Classes</div>
+          <div class="chips">${damageChips(f.damage_classes)}</div>
+        </div>
+        <div class="assess-row">
+          <div class="lbl">Est. Repair Cost</div>
+          <div class="val">${f.estimated_repair_cost || 'N/A'}</div>
+        </div>
+        <div class="assess-row">
+          <div class="lbl">AI Confidence</div>
+          <div class="val">${confPct}%</div>
+        </div>
+        ${f.flag_reason ? `
+        <div class="assess-row">
+          <div class="lbl">Flag Reason</div>
+          <div class="val" style="color:var(--amber)">${f.flag_reason}</div>
+        </div>` : ''}
+        ${noteHtml}
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="action-btn confirm" onclick="takeAction('${f.flag_id}', 'confirm')"
+              ${resolved ? 'disabled' : ''}>✓ Confirm Damage</button>
+      <button class="action-btn dismiss" onclick="takeAction('${f.flag_id}', 'dismiss')"
+              ${resolved ? 'disabled' : ''}>✗ Dismiss</button>
+      <button class="action-btn rescan"  onclick="takeAction('${f.flag_id}', 'rescan')"
+              ${resolved ? 'disabled' : ''}>↺ Re-scan</button>
+      <button class="action-btn note"    onclick="takeAction('${f.flag_id}', 'note')"
+              >✏ Add Note</button>
+    </div>
+  </div>`;
+}
+
+// ── Admin actions ──────────────────────────────────────────────────────────
+
+async function takeAction(flagId, action) {
+  let note = null;
+  if (action === 'note') {
+    note = prompt('Add a note for this flag:');
+    if (note === null) return;   // user cancelled
+  }
+
+  const resp = await fetch('/admin/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ flag_id: flagId, action, admin_id: 'admin_001', note }),
+  });
+
+  if (!resp.ok) { alert('Action failed — check server logs.'); return; }
+  const result = await resp.json();
+
+  // Update card in-place
+  const card = document.getElementById(`flag-${flagId}`);
+  if (card) {
+    // Refresh page to get updated data (simple approach)
+    window.location.reload();
+  }
+}
+
+// ── WebSocket ──────────────────────────────────────────────────────────────
+
+const dot   = document.getElementById('ws-dot');
+const label = document.getElementById('ws-label');
+
+function connectWS() {
+  const wsUrl = `ws://${window.location.host}/ws/flags`;
+  const ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    dot.className   = 'ws-dot connected';
+    label.textContent = 'Live';
+  };
+
+  ws.onclose = () => {
+    dot.className   = 'ws-dot disconnected';
+    label.textContent = 'Disconnected — retrying…';
+    setTimeout(connectWS, 3000);
+  };
+
+  ws.onerror = () => {
+    dot.className   = 'ws-dot disconnected';
+    label.textContent = 'Connection error';
+  };
+
+  ws.onmessage = (event) => {
+    const flag = JSON.parse(event.data);
+    insertNewFlag(flag);
+    showToast(flag);
+    updateStats('pending', +1);
+    updateStats('total', +1);
+  };
+
+  // Keep-alive ping every 25 s
+  setInterval(() => {
+    if (ws.readyState === WebSocket.OPEN) ws.send('ping');
+  }, 25000);
+}
+
+function insertNewFlag(flag) {
+  const list = document.getElementById('flags-list');
+
+  // Remove empty state if present
+  const empty = document.getElementById('empty-state');
+  if (empty) empty.remove();
+
+  const card = buildCard(flag, true);
+  list.insertAdjacentHTML('afterbegin', card);
+}
+
+function showToast(flag) {
+  const wrap = document.getElementById('toast-wrap');
+  const score = flag.condition_score != null ? flag.condition_score : '?';
+  const id = `toast-${Date.now()}`;
+
+  wrap.insertAdjacentHTML('beforeend', `
+    <div class="toast" id="${id}">
+      <div class="toast-title">🚨 New Flag — ${flag.vehicle_id}</div>
+      <div class="toast-body">
+        Score: ${score}/10 &nbsp;·&nbsp; ${flag.damage_summary || 'See dashboard'}
+      </div>
+    </div>`);
+
+  setTimeout(() => {
+    const t = document.getElementById(id);
+    if (t) t.remove();
+  }, 6000);
+}
+
+function updateStats(key, delta) {
+  const el = document.getElementById(`stat-${key}`);
+  if (el) el.textContent = parseInt(el.textContent || '0') + delta;
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+connectWS();
+</script>
+{% endblock %}
